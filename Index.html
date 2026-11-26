@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="utf-8"><base target="_top"><meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{--navy:#17365d;--blue:#245b91;--line:#d8e1ea;--text:#1d2935;--muted:#657789;--pale:#eef4fa;--green:#e7f5ec;--red:#fff0ee}
+*{box-sizing:border-box}body{margin:0;background:#f4f7fa;color:var(--text);font:15px/1.45 Arial,sans-serif}
+header{background:var(--navy);color:white;padding:17px max(18px,calc((100% - 900px)/2));display:flex;align-items:center;justify-content:space-between;gap:12px}h1{font-size:20px;margin:0}header p{font-size:12px;margin:3px 0 0;color:#dce9f5}.config{color:#fff;text-decoration:none;border:1px solid #9db3c9;border-radius:8px;padding:8px 11px;white-space:nowrap;font-size:13px}
+main{max-width:900px;margin:22px auto;padding:0 16px 35px}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:20px;box-shadow:0 5px 20px #142d4610}h2{font-size:17px;color:var(--navy);margin:0 0 15px}.grid{display:grid;grid-template-columns:1fr 1fr;gap:13px}.field{min-width:0;display:flex;flex-direction:column;gap:5px}.wide{grid-column:1/-1}label{font-size:12px;font-weight:bold;color:#34495e}input,select,textarea{width:100%;border:1px solid #cbd6e0;border-radius:7px;padding:10px;font:inherit;background:white;color:var(--text)}input:focus,select:focus,textarea:focus{outline:3px solid #d7e8f8;border-color:#6b9bc8}textarea{min-height:65px;resize:vertical}.hint{font-size:11px;color:var(--muted)}.derived{background:var(--pale);border-radius:8px;padding:9px 11px;color:#29435c;font-size:12px;min-height:36px}.optional{margin-top:15px;border-top:1px solid #edf1f5;padding-top:12px}.optional summary{font-size:13px;font-weight:bold;color:var(--navy);cursor:pointer}.optional .grid{margin-top:12px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:18px}button{border:0;border-radius:8px;padding:11px 15px;font-weight:bold;cursor:pointer;font-size:13px}.primary{background:var(--blue);color:#fff}.secondary{background:#e9eff5;color:#263d53}button:disabled{opacity:.55;cursor:wait}.notice{padding:10px 12px;border-radius:8px;margin-bottom:12px;font-size:13px}.hidden{display:none}.success{background:var(--green);color:#205b35}.error{background:var(--red);color:#8b261a}.warn{background:#fff6df;color:#6b4c00}.recent{margin-top:16px;font-size:12px;color:var(--muted)}.recent div{padding:5px 0;border-bottom:1px solid #edf1f5}.topline{display:flex;justify-content:space-between;gap:10px;align-items:center;margin-bottom:12px}.topline .hint{font-size:11px}@media(max-width:600px){header{align-items:flex-start;flex-direction:column}.grid{grid-template-columns:1fr}.wide{grid-column:auto}.card{padding:15px}}
+</style>
+</head>
+<body>
+<header><div><h1>Registre d’avaluacions CDA</h1><p>Introducció ràpida · Seguiment longitudinal</p></div><a class="config" href="<?= webAppUrl ?>?page=config">⚙ Configuració</a></header>
+<main>
+<div id="message" class="notice hidden"></div><div id="warnings" class="notice warn hidden"></div>
+<section class="card">
+<div class="topline"><h2>Nova avaluació</h2><span id="connection" class="hint">Connectant…</span></div>
+<form id="assessmentForm">
+<div class="grid">
+<div class="field wide"><label for="studentSearch">Alumne/a *</label><input id="studentSearch" list="studentOptions" autocomplete="off" placeholder="Comença a escriure el nom o els cognoms…" required><datalist id="studentOptions"></datalist><input id="studentCode" type="hidden"><span class="hint">Escriu per filtrar i selecciona un resultat de la llista.</span></div>
+<div class="field"><label for="schoolYear">Curs escolar *</label><select id="schoolYear" required></select></div>
+<div class="field"><label>Grup i nivell (automàtic)</label><div id="enrollmentInfo" class="derived">Selecciona l’alumne/a i el curs.</div><input id="enrollmentId" type="hidden"></div>
+<div class="field"><label for="competency">Competència *</label><select id="competency" required></select></div>
+<div class="field"><label for="criterion">Criteri d’avaluació *</label><select id="criterion" required></select></div>
+<div class="field"><label for="subject">Matèria / àrea *</label><select id="subject" required></select></div>
+<div class="field"><label for="teacher">Docent *</label><select id="teacher" required></select></div>
+<div class="field"><label for="assessmentDate">Data *</label><input id="assessmentDate" type="date" required></div>
+<div class="field"><label>Trimestre (automàtic segons la data)</label><div id="periodLabel" class="derived">—</div><input id="period" type="hidden"></div>
+<div class="field"><label for="status">Estat *</label><select id="status" required><option value="">Selecciona…</option><option>Avaluat</option><option>Pendent</option><option>No avaluable</option></select></div>
+<div class="field"><label for="grade">Qualificació <span class="hint">(obligatòria si Avaluat)</span></label><select id="grade"><option value="">Selecciona…</option></select></div>
+</div>
+<details class="optional"><summary>Detalls addicionals (activitat, evidència i observacions)</summary><div class="grid">
+<div class="field wide"><label for="activity">Activitat / situació d’aprenentatge</label><input id="activity" maxlength="500" placeholder="Nom de l’activitat o projecte"></div>
+<div class="field wide"><label for="evidenceUrl">Enllaç a l’evidència</label><input id="evidenceUrl" type="url" placeholder="https://…"></div>
+<div class="field wide"><label for="observations">Observacions</label><textarea id="observations" maxlength="3000" placeholder="Comentaris sobre el procés o el progrés"></textarea></div>
+</div></details>
+<div class="actions"><button id="saveButton" class="primary" type="submit" value="save">Desar</button><button id="duplicateButton" class="secondary" type="submit" value="duplicate">Desar i duplicar</button><button class="secondary" type="button" id="clearButton">Netejar</button></div>
+</form>
+<div class="recent" id="recent"></div>
+</section>
+</main>
+<script>
+let DATA=null;const $=id=>document.getElementById(id);let STUDENT_LABELS=new Map();
+document.addEventListener('DOMContentLoaded',()=>{
+ $('assessmentDate').value=localToday();updatePeriod();
+ $('studentSearch').addEventListener('input',resolveStudent);$('studentSearch').addEventListener('change',resolveStudent);
+ $('schoolYear').addEventListener('change',resolveEnrollment);$('assessmentDate').addEventListener('change',updatePeriod);
+ $('competency').addEventListener('change',refreshCriteria);$('status').addEventListener('change',toggleGrade);
+ $('assessmentForm').addEventListener('submit',submitForm);$('clearButton').addEventListener('click',clearForm);
+ google.script.run.withSuccessHandler(initApp).withFailureHandler(showFailure).getInitialData();
+});
+function localToday(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-')}
+function initApp(data){DATA=data;$('connection').textContent='Connectat';$('studentOptions').innerHTML='';
+ data.students.forEach(s=>{const label=s.name+' · '+s.code;STUDENT_LABELS.set(label,s.code);const o=document.createElement('option');o.value=label;$('studentOptions').appendChild(o)});
+ fillSelect('schoolYear',data.years.map(x=>({value:x,label:x})),'value','label','Selecciona curs…');
+ fillSelect('competency',data.competencies,'code','label','Selecciona competència…');fillSelect('subject',data.subjects,'code','label','Selecciona matèria…');
+ fillSelect('teacher',data.teachers,'code',x=>x.label+(x.email?' · '+x.email:''),'Selecciona docent…');fillSelect('grade',data.scale,'value',x=>x.value+(x.descriptor&&x.descriptor!==x.value?' · '+x.descriptor:''),'Selecciona qualificació…');
+ if(data.defaultTeacherCode)$('teacher').value=data.defaultTeacherCode;
+ const year=chooseCurrentYear(data.years);if(year)$('schoolYear').value=year;
+ if(data.warnings.length){$('warnings').innerHTML='<b>Revisa les dades mestres:</b><br>'+data.warnings.map(esc).join('<br>');$('warnings').classList.remove('hidden')}
+}
+function fillSelect(id,items,vf,lf,placeholder){const el=$(id);el.innerHTML='';const first=new Option(placeholder,'');el.add(first);items.forEach(x=>el.add(new Option(typeof lf==='function'?lf(x):x[lf],x[vf])))}
+function chooseCurrentYear(years){const now=new Date(),y=now.getFullYear(),m=now.getMonth()+1;const expected=m>=9?y+'-'+(y+1):(y-1)+'-'+y;return years.includes(expected)?expected:(years.slice().sort().reverse()[0]||'')}
+function resolveStudent(){if(!DATA)return;const text=$('studentSearch').value.trim();const code=STUDENT_LABELS.get(text)||'';$('studentCode').value=code;if(code){refreshRecent();resolveEnrollment()}else{$('enrollmentId').value='';$('enrollmentInfo').textContent='Selecciona un alumne/a de la llista.';$('recent').textContent='';}}
+function resolveEnrollment(){if(!DATA)return;const code=$('studentCode').value,year=$('schoolYear').value;$('enrollmentId').value='';if(!code||!year){$('enrollmentInfo').textContent='Selecciona l’alumne/a i el curs.';refreshCriteria();return}
+ const matches=DATA.enrollments.filter(e=>e.studentCode===code&&e.schoolYear===year);if(matches.length===1){const e=matches[0];$('enrollmentId').value=e.id;$('enrollmentInfo').textContent=[e.level,e.groupCode,e.centre].filter(Boolean).join(' · ')||'Escolarització trobada';}else if(matches.length>1){$('enrollmentInfo').textContent='Hi ha més d’una escolarització per a aquest alumne i curs. Cal revisar les dades mestres.';}else{$('enrollmentInfo').textContent='No consta escolarització per a aquest alumne i curs.';}refreshCriteria();}
+function refreshCriteria(){if(!DATA)return;const competency=$('competency').value;const e=DATA.enrollments.find(x=>x.id===$('enrollmentId').value);const stage=e?stageForLevel(e.level):'';let list=DATA.criteria.filter(c=>!competency||c.competency===competency);if(stage){const m=list.filter(c=>c.referenceLevel===stage);if(m.length)list=m;}fillSelect('criterion',list,'id',c=>c.id+' · '+c.normativeCode+' · '+c.description,'Selecciona criteri…')}
+function stageForLevel(level){const l=String(level).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/\s/g,'');if(l.includes('eso'))return (/^(1|2|1r|2n)/.test(l)?'ESO 1r-2n':'ESO 3r-4t');if(/^(1|2|1r|2n)/.test(l))return 'Primària 1r-2n';if(/^(3|4|3r|4t)/.test(l))return 'Primària 3r-4t';if(/^(5|6|5e|6e)/.test(l))return 'Primària 5è-6è';return ''}
+function updatePeriod(){const v=$('assessmentDate').value;if(!v){$('period').value='';$('periodLabel').textContent='—';return}const m=Number(v.slice(5,7));const p=m>=9&&m<=12?'1r trimestre':m>=1&&m<=3?'2n trimestre':'3r trimestre';$('period').value=p;$('periodLabel').textContent=p}
+function toggleGrade(){const required=$('status').value==='Avaluat';$('grade').required=required;if(!required)$('grade').value=''}
+function refreshRecent(){const code=$('studentCode').value;if(!code){$('recent').textContent='';return}google.script.run.withSuccessHandler(items=>{$('recent').innerHTML=items.length?'<b>Darreres avaluacions:</b>'+items.map(x=>'<div>'+esc(x.date)+' · '+esc(x.competency)+' · '+esc(x.grade||x.status)+'</div>').join(''):'<b>Encara no hi ha avaluacions per a aquest alumne.</b>'}).withFailureHandler(showFailure).getRecentAssessments(code)}
+function submitForm(ev){ev.preventDefault();const action=ev.submitter?ev.submitter.value:'save';if(!$('studentCode').value){showMessage('Selecciona un alumne/a de la llista de suggeriments.','error');return}if(!$('enrollmentId').value){showMessage('No s’ha pogut determinar una escolarització única. Revisa alumne, curs i grup.','error');return}if(!$('period').value)updatePeriod();
+ const form={studentCode:$('studentCode').value,schoolYear:$('schoolYear').value,enrollmentId:$('enrollmentId').value,competencyCode:$('competency').value,criterionId:$('criterion').value,subjectCode:$('subject').value,teacherCode:$('teacher').value,assessmentDate:$('assessmentDate').value,period:$('period').value,status:$('status').value,grade:$('grade').value,activity:$('activity').value.trim(),evidenceUrl:$('evidenceUrl').value.trim(),observations:$('observations').value.trim()};
+ const buttons=[$('saveButton'),$('duplicateButton')];buttons.forEach(b=>b.disabled=true);const active=action==='duplicate'?'Desant i preparant duplicat…':'Desant…';$(action==='duplicate'?'duplicateButton':'saveButton').textContent=active;clearMessage();
+ google.script.run.withSuccessHandler(r=>{buttons.forEach(b=>b.disabled=false);$('saveButton').textContent='Desar';$('duplicateButton').textContent='Desar i duplicar';showMessage(r.message+' '+r.id,'success');if(action==='duplicate'){ $('studentSearch').value='';$('studentCode').value='';$('grade').value='';$('recent').textContent='';$('studentSearch').focus();}else{clearForm(false)}toggleGrade();}).withFailureHandler(err=>{buttons.forEach(b=>b.disabled=false);$('saveButton').textContent='Desar';$('duplicateButton').textContent='Desar i duplicar';showMessage(err.message||String(err),'error')}).saveAssessment(form);
+}
+function clearForm(resetStudent=true){if(resetStudent){$('studentSearch').value='';$('studentCode').value='';$('recent').textContent=''}$('competency').value='';$('criterion').innerHTML='';$('subject').value='';$('status').value='';$('grade').value='';$('activity').value='';$('evidenceUrl').value='';$('observations').value='';$('assessmentDate').value=localToday();updatePeriod();resolveEnrollment();toggleGrade();}
+function showFailure(e){$('connection').textContent='Error de connexió';showMessage(e.message||String(e),'error')}
+function showMessage(t,c){$('message').textContent=t;$('message').className='notice '+c}function clearMessage(){$('message').className='notice hidden';$('message').textContent=''}function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+</script></body></html>
+

@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<base target="_top"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{--navy:#17365d;--blue:#245b91;--bg:#f3f6fa;--line:#dbe3eb;--text:#1d2935;--muted:#657586;--green:#e8f5ec;--red:#fff0ee;--amber:#fff6df}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.5 Arial,sans-serif}header{background:linear-gradient(120deg,var(--navy),var(--blue));color:white;padding:24px max(20px,calc((100% - 1180px)/2))}h1{margin:0;font-size:23px}header p{margin:5px 0 0;color:#dce9f5}main{max-width:1180px;margin:24px auto;padding:0 18px 40px}.bar{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap;margin-bottom:16px}.bar a{color:var(--blue);font-weight:bold}.layout{display:grid;grid-template-columns:245px 1fr;gap:18px;align-items:start}.card{background:white;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:16px;box-shadow:0 5px 18px #1836530a}.menu{display:flex;flex-direction:column;gap:5px}.menu button{text-align:left;background:white;color:#34495e;padding:10px 12px;border:1px solid transparent}.menu button.active{background:#eaf2fa;color:var(--navy);border-color:#cbdced}.menu button:hover{background:#f3f7fb}h2{font-size:19px;color:var(--navy);margin:0 0 7px}.desc{color:var(--muted);margin:0 0 18px}.fields{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px}.field{display:flex;flex-direction:column;gap:5px}.field.full{grid-column:1/-1}label{font-weight:bold;font-size:12px;color:#34495e}input{width:100%;border:1px solid #cbd6e0;border-radius:7px;padding:10px;font:inherit}input:focus{outline:3px solid #dceafa;border-color:#6b9bc8}.hint{font-size:11px;color:var(--muted)}.actions{display:flex;gap:9px;align-items:center;margin-top:17px;flex-wrap:wrap}button{border:0;border-radius:7px;padding:10px 15px;font-weight:bold;cursor:pointer}.primary{background:var(--blue);color:white}.secondary{background:#e9eff5;color:#263d53}.notice{padding:11px 13px;border-radius:8px;margin-bottom:14px}.success{background:var(--green);color:#205b35}.error{background:var(--red);color:#8b261a}.warn{background:var(--amber);color:#6b4c00}.hidden{display:none}.tablewrap{overflow:auto;max-height:340px;border:1px solid var(--line);border-radius:8px;margin-top:12px}table{border-collapse:collapse;width:100%;font-size:12px;white-space:nowrap}th,td{padding:8px 10px;border-bottom:1px solid #edf1f5;text-align:left}th{position:sticky;top:0;background:#f3f7fb;color:#34495e}.count{font-size:12px;color:var(--muted)}@media(max-width:780px){.layout{grid-template-columns:1fr}.menu{display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}.fields{grid-template-columns:1fr}}@media(max-width:450px){.menu{grid-template-columns:1fr}}
+</style></head>
+<body>
+<header><h1>Configuració del registre CDA</h1><p>Alta de les dades mestres necessàries abans de començar a avaluar.</p></header>
+<main>
+<div class="bar"><span id="status" class="count">Connectant amb el full de càlcul…</span><span style="display:flex;gap:16px;flex-wrap:wrap"><a href="<?= webAppUrl ?>" target="_top">← Tornar a l’avaluació</a><a id="sheetLink" target="_blank" rel="noopener">Obrir el full de càlcul ↗</a></span></div>
+<div id="message" class="notice hidden"></div>
+<div class="layout"><nav class="card menu" id="menu"></nav><section>
+<div class="card"><h2 id="title">Carregant configuració…</h2><p class="desc" id="desc"></p><form id="recordForm"><div class="fields" id="fields"></div><div class="actions"><button class="primary" id="saveBtn" type="submit">Afegir registre</button><button class="secondary" type="reset">Netejar</button></div></form></div>
+<div class="card"><h2>Registres existents</h2><div class="count" id="count"></div><div class="tablewrap"><table><thead id="thead"></thead><tbody id="tbody"></tbody></table></div></div>
+<div class="notice warn">Aquesta finestra només permet afegir registres nous. No edita ni elimina dades existents. Els identificadors es generen automàticament si deixes buit el camp de codi/ID. Revisa les dades abans de desar.</div>
+</section></div>
+</main>
+<script>
+let state=null,active='students';
+const labels={students:'Alumnat',teachers:'Professorat',schoolYears:'Cursos escolars',groups:'Grups',enrollments:'Escolarització',subjects:'Matèries i àrees',levels:'Nivells',competencies:'Competències',criteria:'Criteris d’avaluació',scale:'Escala d’avaluació',config:'Configuració general'};
+function showMessage(text,type='success'){const el=document.getElementById('message');el.textContent=text;el.className='notice '+type;}
+function load(){google.script.run.withSuccessHandler(data=>{state=data;document.getElementById('status').textContent='Connexió correcta · Dades llegides del full';document.getElementById('sheetLink').href=data.spreadsheetUrl;renderMenu();renderCategory();}).withFailureHandler(e=>{document.getElementById('status').textContent='No s’ha pogut connectar';showMessage(e.message||e,'error');}).getConfigurationData();}
+function renderMenu(){const el=document.getElementById('menu');el.innerHTML='';Object.keys(state.definitions).forEach(k=>{const b=document.createElement('button');b.type='button';b.textContent=labels[k]||state.definitions[k].title;b.className=k===active?'active':'';b.onclick=()=>{active=k;renderMenu();renderCategory();};el.appendChild(b);});}
+function renderCategory(){const d=state.definitions[active],rows=state.data[active]||[];document.getElementById('title').textContent=d.title;document.getElementById('desc').textContent=d.desc;const fields=document.getElementById('fields');fields.innerHTML='';d.fields.forEach((f,i)=>{const wrap=document.createElement('div');wrap.className='field';if(f[1].length>32)wrap.classList.add('full');const lab=document.createElement('label');lab.textContent=f[1]+(f[2]?' *':'');lab.htmlFor='f_'+f[0];const input=document.createElement('input');input.id='f_'+f[0];input.name=f[0];input.type=/^Data /.test(f[1])?'date':'text';input.required=!!f[2];if(i===0&&d.auto){input.placeholder='Automàtic si es deixa buit';}if(f[3])input.value=f[3];if(['students','teachers','groups','enrollments','subjects','competencies','criteria','scale'].includes(active)&&f[0]==='status')input.value=f[3]||'Actiu';
+ // Autocompleció nativa: proposa valors ja presents a les taules mestres.
+ if(input.type==='text'){
+   const suggestions=getFieldSuggestions(active,f[0]);
+   if(suggestions.length){const listId='suggest_'+active+'_'+f[0];const dl=document.createElement('datalist');dl.id=listId;suggestions.forEach(value=>{const opt=document.createElement('option');opt.value=value;dl.appendChild(opt);});input.setAttribute('list',listId);wrap.appendChild(dl);input.placeholder=input.placeholder||'Escriu per cercar valors existents…';}
+ }
+ wrap.append(lab,input);fields.appendChild(wrap);});
+ document.getElementById('count').textContent=rows.length+' registres';const th=document.getElementById('thead'),tb=document.getElementById('tbody');th.innerHTML='<tr>'+d.fields.map(f=>'<th>'+escapeHtml(f[1])+'</th>').join('')+'</tr>';tb.innerHTML=rows.slice(-100).reverse().map(r=>'<tr>'+d.fields.map((f,i)=>'<td>'+escapeHtml(r[i]||'')+'</td>').join('')+'</tr>').join('')||'<tr><td colspan="'+d.fields.length+'">Encara no hi ha registres.</td></tr>';
+}
+function getFieldSuggestions(category,fieldKey){
+ const rows=state.data||{};const defs=state.definitions||{};const values=[];
+ const add=(arr)=>arr.forEach(v=>{const x=String(v??'').trim();if(x&&!values.includes(x))values.push(x);});
+ // Valors existents del mateix camp en la taula actual.
+ const def=defs[category];if(def){const idx=def.fields.findIndex(f=>f[0]===fieldKey);if(idx>=0)add((rows[category]||[]).map(r=>r[idx]));}
+ // Camps relacionats: oferim els identificadors o noms de les taules de referència.
+ const mappings={
+  students:{entryYear:[['schoolYears',1]]},
+  groups:{year:[['schoolYears',1]],level:[['levels',1],['levels',0]]},
+  enrollments:{studentCode:[['students',0]],year:[['schoolYears',1]],level:[['levels',1],['levels',0],['groups',2]],groupCode:[['groups',0]],centre:[['enrollments',8]]},
+  criteria:{competency:[['competencies',0]],referenceLevel:[['levels',1],['levels',0]]},
+  levels:{stage:[['levels',2]]},
+  subjects:{area:[['subjects',2]]},
+  scale:{value:[['scale',1]]},
+  teachers:{email:[['teachers',3]]}
+ };
+ const sources=(mappings[category]||{})[fieldKey]||[];
+ sources.forEach(([source,index])=>add((rows[source]||[]).map(r=>r[index])));
+ // En el camp de nivell de l'escolarització, també s'ofereixen nivells presents als grups.
+ if(category==='enrollments'&&fieldKey==='level')add((rows.groups||[]).map(r=>r[2]));
+ return values.sort((a,b)=>a.localeCompare(b,'ca',{numeric:true,sensitivity:'base'}));
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+document.getElementById('recordForm').addEventListener('submit',ev=>{ev.preventDefault();const form=ev.currentTarget,payload={};new FormData(form).forEach((v,k)=>payload[k]=v);const btn=document.getElementById('saveBtn');btn.disabled=true;btn.textContent='Desant…';google.script.run.withSuccessHandler(res=>{btn.disabled=false;btn.textContent='Afegir registre';form.reset();showMessage(res.message+' Identificador: '+(res.id||'—'));load();}).withFailureHandler(e=>{btn.disabled=false;btn.textContent='Afegir registre';showMessage(e.message||e,'error');}).addConfigurationRecord(active,payload);});
+load();
+</script></body></html>
